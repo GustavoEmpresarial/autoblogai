@@ -1,0 +1,108 @@
+services:
+  # ChromaDB - Vector Database for RAG
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/chroma:/index_data
+    environment:
+      - CHROMA_SERVER_CORS_ALLOW_ORIGINS=["*"]
+      - IS_PERSISTENT=TRUE
+    networks:
+      - autoblog-network
+    restart: always
+
+  # SearXNG - Open Source Meta-search Engine
+  searxng:
+    image: searxng/searxng:latest
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./searxng:/etc/searxng:ro
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:8080/
+    networks:
+      - autoblog-network
+    restart: always
+
+  # Redis for SearXNG caching
+  redis:
+    image: redis:alpine
+    command: redis-server --save 60 1 --loglevel warning
+    networks:
+      - autoblog-network
+    restart: always
+
+  # SurrealDB for Open Notebook
+  surrealdb:
+    image: surrealdb/surrealdb:v2
+    command: start --log info --user root --pass root rocksdb:/mydata/mydatabase.db
+    user: root
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./data/surreal:/mydata
+    environment:
+      - SURREAL_EXPERIMENTAL_GRAPHQL=true
+    networks:
+      - autoblog-network
+    restart: always
+
+  # Paperclip service
+  paperclip:
+    image: ghcr.io/paperclipai/paperclip:latest
+    user: root
+    ports:
+      - "3100:3100"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/paperclip
+      - BETTER_AUTH_SECRET=paperclip-super-secret-long-entropy-key-12345
+      - BETTER_AUTH_URL=http://localhost:3100
+      - PAPERCLIP_AGENT_JWT_SECRET=nexus-agi-secret-key-999
+    depends_on:
+      - db
+    networks:
+      - autoblog-network
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=paperclip
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - autoblog-network
+
+  # Open Notebook Service (The official Repo)
+  open_notebook:
+    image: lfnovo/open_notebook:v1-latest
+    ports:
+      - "8502:8502"
+      - "5055:5055"
+    environment:
+      - OPEN_NOTEBOOK_ENCRYPTION_KEY=autoblog_secret_encryption_key
+      - SURREAL_URL=ws://surrealdb:8000/rpc
+      - SURREAL_USER=root
+      - SURREAL_PASSWORD=root
+      - SURREAL_NAMESPACE=open_notebook
+      - SURREAL_DATABASE=open_notebook
+    volumes:
+      - ./obsidian_vault:/app/data
+    depends_on:
+      - surrealdb
+    networks:
+      - autoblog-network
+    restart: always
+
+networks:
+  autoblog-network:
+    driver: bridge
+
+volumes:
+  chroma_data:
+  redis_data:
+  surreal_data:
+  postgres_data:

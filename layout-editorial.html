@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoBlog-AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink:    #0d0d0d;
+    --paper:  #f4efe5;
+    --cream:  #ede7d9;
+    --red:    #c0351a;
+    --gold:   #c9943a;
+    --mid:    #444;
+    --muted:  #888;
+    --border: rgba(0,0,0,0.10);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  a { text-decoration: none; color: inherit; }
+
+  /* ─── TOPBAR ─── */
+  .topbar {
+    background: var(--ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .topbar-links { display: flex; gap: 18px; }
+  .topbar-links a {
+    font-family: 'DM Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.38);
+    transition: color .2s;
+  }
+  .topbar-links a:hover { color: var(--gold); }
+  .topbar-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: .05em;
+    color: rgba(255,255,255,.25);
+  }
+
+  /* ─── MASTHEAD ─── */
+  .masthead {
+    background: var(--ink);
+    padding: 22px 24px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .masthead-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -.02em;
+    line-height: 1;
+  }
+  .masthead-logo span { color: var(--red); }
+  .masthead-logo sup {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--gold);
+    letter-spacing: .12em;
+    vertical-align: super;
+    margin-left: 4px;
+  }
+  .masthead-actions { display: flex; gap: 10px; align-items: center; }
+  .btn-outline {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 8px 18px;
+    border: 1px solid rgba(255,255,255,.25);
+    color: rgba(255,255,255,.75);
+    background: transparent;
+    cursor: pointer;
+    transition: border-color .2s, color .2s;
+  }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-filled {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 8px 18px;
+    border: none;
+    background: var(--red);
+    color: #fff;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .btn-filled:hover { background: #a62d15; }
+
+  /* ─── NAV ─── */
+  .nav {
+    background: var(--cream);
+    border-bottom: 2px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+  }
+  .nav-links { display: flex; }
+  .nav-links a {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    font-weight: 500;
+    color: var(--mid);
+    padding: 14px 16px;
+    border-bottom: 3px solid transparent;
+    transition: color .2s, border-color .2s;
+  }
+  .nav-links a:hover,
+  .nav-links a.active { color: var(--red); border-bottom-color: var(--red); }
+  .nav-ticker {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: .06em;
+  }
+  .ticker-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--red);
+    margin-right: 6px;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: .4; transform: scale(.7); }
+  }
+
+  /* ─── LAYOUT WRAPPER ─── */
+  .layout {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* ─── HEADLINE GRID ─── */
+  .headline-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  /* HERO CARD */
+  .card-hero {
+    background: var(--ink);
+    position: relative;
+    padding: 32px 28px;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .card-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,.85) 0%, transparent 55%);
+    pointer-events: none;
+  }
+  .card-hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.015) 0px, rgba(255,255,255,.015) 1px, transparent 1px, transparent 12px),
+      linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%);
+  }
+  .card-hero-content { position: relative; z-index: 1; }
+  .card-label {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    margin-bottom: 12px;
+  }
+  .label-live  { background: var(--red);  color: #fff; }
+  .label-cat   { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
+  .card-hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #fff;
+    margin-bottom: 14px;
+    letter-spacing: -.01em;
+  }
+  .card-hero-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.4);
+  }
+
+  /* SIDE STACK */
+  .card-side-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .card-side {
+    background: #fff;
+    padding: 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-left: 3px solid transparent;
+    transition: border-color .2s;
+    cursor: pointer;
+  }
+  .card-side:hover { border-left-color: var(--red); }
+  .card-side-cat {
+    font-family: 'DM Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 8px;
+  }
+  .card-side-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .card-side-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 9.5px;
+    color: var(--muted);
+    letter-spacing: .06em;
+  }
+
+  /* ─── SECTION DIVIDER ─── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .section-header h2 {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--red);
+    white-space: nowrap;
+  }
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .section-more {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .2s;
+  }
+  .section-more:hover { color: var(--red); }
+
+  /* ─── CARD GRID ─── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .card {
+    background: #fff;
+    padding: 22px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .card:hover { background: var(--cream); }
+  .card-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--cream);
+    line-height: 1;
+    margin-bottom: 8px;
+    -webkit-text-stroke: 1px var(--border);
+  }
+  .card-cat {
+    font-family: 'DM Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .card-excerpt {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--mid);
+    margin-bottom: 14px;
+  }
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .card-author {
+    font-family: 'DM Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: .06em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .card-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+
+  /* ─── FEATURED ROW ─── */
+  .featured-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .card-feature {
+    background: var(--ink);
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-feature-deco {
+    position: absolute;
+    top: -20px; right: -20px;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    border: 40px solid rgba(255,255,255,.03);
+    pointer-events: none;
+  }
+  .card-feature-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    font-weight: 700;
+    font-style: italic;
+    line-height: 1.3;
+    color: #fff;
+    margin: 12px 0;
+  }
+  .card-feature-excerpt {
+    font-size: 13px;
+    line-height: 1.7;
+    color: rgba(255,255,255,.5);
+    margin-bottom: 20px;
+  }
+  .btn-read {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    border-bottom: 1px solid var(--gold);
+    padding-bottom: 2px;
+    cursor: pointer;
+  }
+
+  .card-narrow {
+    background: var(--cream);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .card-nano {
+    background: #fff;
+    padding: 18px 20px;
+    flex: 1;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: border-color .15s;
+  }
+  .card-nano:hover { border-left-color: var(--gold); }
+  .card-nano-cat {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  .card-nano-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
+  /* ─── FOOTER ─── */
+  .footer {
+    background: var(--ink);
+    padding: 32px 24px;
+    margin-top: 40px;
+  }
+  .footer-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 32px;
+  }
+  .footer-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: #fff;
+  }
+  .footer-brand span { color: var(--red); }
+  .footer-tagline {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .08em;
+    color: rgba(255,255,255,.3);
+    margin-top: 6px;
+  }
+  .footer-links {
+    display: flex;
+    gap: 24px;
+  }
+  .footer-links a {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.35);
+    transition: color .2s;
+  }
+  .footer-links a:hover { color: var(--gold); }
+  .footer-copy {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: rgba(255,255,255,.2);
+    letter-spacing: .05em;
+    margin-top: 24px;
+    max-width: 1100px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255,255,255,.07);
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-links">
+    <a href="#">Tecnologia</a>
+    <a href="#">Negócios</a>
+    <a href="#">Ciência</a>
+    <a href="#">Opinião</a>
+    <a href="#">Podcast</a>
+  </div>
+  <div class="topbar-date">Terça-feira, 21 de Abril de 2025</div>
+</div>
+
+<!-- MASTHEAD -->
+<div class="masthead">
+  <div class="masthead-logo">
+    Auto<span>Blog</span><sup>AI</sup>
+  </div>
+  <div class="masthead-actions">
+    <button class="btn-outline">Buscar</button>
+    <button class="btn-filled">Entrar</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-links">
+    <a href="#" class="active">Início</a>
+    <a href="#">Blog</a>
+    <a href="#">Notícias</a>
+    <a href="#">Análises</a>
+    <a href="#">Painel</a>
+  </div>
+  <div class="nav-ticker">
+    <span class="ticker-dot"></span>
+    Ao vivo — 3 novas matérias nas últimas 2h
+  </div>
+</nav>
+
+<!-- MAIN LAYOUT -->
+<div class="layout">
+
+  <!-- HEADLINE GRID -->
+  <div class="headline-grid">
+    <div class="card-hero">
+      <div class="card-hero-bg"></div>
+      <div class="card-hero-content">
+        <div>
+          <span class="card-label label-live">● Ao Vivo</span>
+          <span class="card-label label-cat" style="margin-left:6px;">Inteligência Artificial</span>
+        </div>
+        <h1 class="card-hero-title">O Futuro da Inteligência Artificial em Testes Offline</h1>
+        <div class="card-hero-meta">AutoBlog AI &nbsp;·&nbsp; 14 min atrás &nbsp;·&nbsp; Leitura: 6 min</div>
+      </div>
+    </div>
+    <div class="card-side-stack">
+      <div class="card-side">
+        <div>
+          <div class="card-side-cat">Apicultura</div>
+          <div class="card-side-title">O Universo da Apicultura: Como a Flora Define as Características do Mel</div>
+        </div>
+        <div class="card-side-meta">AutoBlog AI &nbsp;·&nbsp; 1h atrás</div>
+      </div>
+      <div class="card-side">
+        <div>
+          <div class="card-side-cat">Negócios</div>
+          <div class="card-side-title">Startups Brasileiras Captam R$ 4,2 bi no Primeiro Trimestre</div>
+        </div>
+        <div class="card-side-meta">AutoBlog AI &nbsp;·&nbsp; 3h atrás</div>
+      </div>
+      <div class="card-side">
+        <div>
+          <div class="card-side-cat">Ciência</div>
+          <div class="card-side-title">Pesquisadores Descobrem Novo Mecanismo de Memória no Cérebro</div>
+        </div>
+        <div class="card-side-meta">AutoBlog AI &nbsp;·&nbsp; 5h atrás</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: MAIS LIDOS -->
+  <div class="section-header">
+    <h2>Mais lidos hoje</h2>
+    <div class="section-line"></div>
+    <span class="section-more">Ver todos →</span>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-num">01</div>
+      <div class="card-cat">Tecnologia</div>
+      <div class="card-title">Como os LLMs Estão Redefinindo o Mercado de Trabalho Criativo</div>
+      <div class="card-excerpt">Modelos de linguagem de grande escala estão transformando indústrias criativas de formas que poucos especialistas previram.</div>
+      <div class="card-footer">
+        <span class="card-author">AutoBlog AI</span>
+        <span class="card-time">Hoje, 09:32</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-num">02</div>
+      <div class="card-cat">Economia</div>
+      <div class="card-title">Inflação Recua pelo Terceiro Mês Consecutivo no Brasil</div>
+      <div class="card-excerpt">Dados do IPCA mostram queda consistente nos preços ao consumidor, abrindo espaço para revisão da política monetária.</div>
+      <div class="card-footer">
+        <span class="card-author">AutoBlog AI</span>
+        <span class="card-time">Hoje, 08:15</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-num">03</div>
+      <div class="card-cat">Saúde</div>
+      <div class="card-title">Vacina de mRNA Contra Dengue Entra em Fase Final de Testes Clínicos</div>
+      <div class="card-excerpt">Parceria entre laboratório nacional e universidade pública acelera cronograma com resultados promissores nas fases anteriores.</div>
+      <div class="card-footer">
+        <span class="card-author">AutoBlog AI</span>
+        <span class="card-time">Hoje, 07:48</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: DESTAQUE -->
+  <div class="section-header">
+    <h2>Em destaque</h2>
+    <div class="section-line"></div>
+    <span class="section-more">Ver todos →</span>
+  </div>
+
+  <div class="featured-row">
+    <div class="card-feature">
+      <div class="card-feature-deco"></div>
+      <span class="card-label label-cat">Análise Especial</span>
+      <h2 class="card-feature-title">A Nova Corrida Espacial Pertence às Empresas Privadas?</h2>
+      <p class="card-feature-excerpt">Com SpaceX, Blue Origin e uma nova geração de startups orbitais, o espaço deixou de ser monopólio de governos — e as implicações são imensas para regulação, soberania e inovação.</p>
+      <span class="btn-read">Ler análise completa →</span>
+    </div>
+    <div class="card-narrow">
+      <div class="card-nano">
+        <div class="card-nano-cat">Meio Ambiente</div>
+        <div class="card-nano-title">Desmatamento na Amazônia cai 42% no primeiro bimestre</div>
+      </div>
+      <div class="card-nano">
+        <div class="card-nano-cat">Geopolítica</div>
+        <div class="card-nano-title">Cúpula do G20 define novo marco para tributação digital global</div>
+      </div>
+      <div class="card-nano">
+        <div class="card-nano-cat">Inovação</div>
+        <div class="card-nano-title">Chip brasileiro de 3nm entra em produção experimental no RS</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /layout -->
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">Auto<span>Blog</span><sup style="font-family:'DM Mono',monospace;font-size:11px;font-weight:400;color:#c9943a;vertical-align:super;margin-left:3px;">AI</sup></div>
+      <div class="footer-tagline">Jornalismo gerado por inteligência artificial · Conteúdo original</div>
+    </div>
+    <div class="footer-links">
+      <a href="#">Sobre</a>
+      <a href="#">Privacidade</a>
+      <a href="#">Termos</a>
+      <a href="#">API</a>
+      <a href="#">Contato</a>
+    </div>
+  </div>
+  <div class="footer-copy">© 2025 AutoBlog-AI — Capa editorial original e sem direitos de terceiros</div>
+</footer>
+
+</body>
+</html>
